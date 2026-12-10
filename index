@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>পরীক্ষা – Free Online Exam</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5fb;--card:#fff;--ink:#17214a;--mute:#5d6788;--line:#dbe1f0;--pri:#2f4bd8;--onpri:#fff;--ok:#12805c;--okbg:#dff5ec;--bad:#b3261e;--badbg:#fde4e2;--warn:#a85b00}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1330;--card:#171e45;--ink:#e8ecff;--mute:#9ba5d1;--line:#2a3366;--pri:#7f95ff;--onpri:#0e1330;--ok:#5fd6a8;--okbg:#10382c;--bad:#ff8a80;--badbg:#431b1a;--warn:#ffb74d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hind Siliguri",system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{position:sticky;top:0;background:var(--pri);color:var(--onpri);display:flex;align-items:center;gap:8px;padding:10px 16px;z-index:5}
+header h1{font-size:20px;margin:0;flex:1;cursor:pointer}
+header button{background:transparent;color:inherit;border:1.5px solid currentColor;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+h2{font-size:22px;margin:4px 0 12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.btn{background:var(--pri);color:var(--onpri);border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.btn.alt{background:transparent;color:var(--pri);border:1.5px solid var(--pri)}
+.btn.sm{padding:5px 12px;font-size:14px}.btn:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;font:inherit;cursor:pointer}
+.opt.sel{border-color:var(--pri);background:var(--pri);color:var(--onpri)}
+.opt.right{border-color:var(--ok);background:var(--okbg);color:var(--ink)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg);color:var(--ink)}
+.timer{font-weight:700;font-size:20px;color:var(--warn)}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pal button{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.pal .done{background:var(--okbg);border-color:var(--ok)}.pal .cur{border-color:var(--pri);border-width:3px}
+.score{font-size:44px;font-weight:700;color:var(--pri);line-height:1.1}
+input,select,textarea{width:100%;font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin:4px 0 10px}
+label{font-weight:500;font-size:14px}
+.tag{display:inline-block;background:var(--okbg);color:var(--ok);border-radius:6px;padding:0 8px;font-size:13px}
+.expl{background:var(--bg);border-left:4px solid var(--pri);padding:8px 12px;border-radius:6px;margin-top:6px;font-size:15px}
+.center{text-align:center;padding:40px 16px}
+.note{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--mute);margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">পরীক্ষা</h1>
+  <button id="lang">EN</button>
+  <button id="btnExam">Exam</button>
+  <button id="btnAdmin">Admin</button>
+</header>
+<main id="app"></main>
+
+<script>
+const T={
+  bn:{
+    hi:"লগ-ইন ছাড়াই পরীক্ষা দাও, নিজেকে যাচাই করো",
+    start:"পরীক্ষা শুরু করো",
+    q:"প্রশ্ন",
+    min:"মিনিট",
+    neg:"নেগেটিভ মার্ক",
+    prev:"আগের",
+    next:"পরের",
+    sub:"জমা দাও",
+    corr:"সঠিক",
+    wr:"ভুল",
+    skip:"বাদ",
+    rev:"উত্তর দেখো",
+    home:"হোমে ফিরো",
+    none:"এখনও কোনো পরীক্ষা নেই।",
+    hist:"আমার সাম্প্রতিক ফলাফল",
+    ex:"ব্যাখ্যা",
+    conf:"পরীক্ষা জমা দিতে চাও?",
+    lead:"লিডারবোর্ড",
+    name:"তোমার নাম",
+    addQTitle:"নতুন পরীক্ষা ও প্রশ্ন যুক্ত করো",
+    noDeleteNote:"নিরাপত্তার স্বার্থে এই পোর্টালে কোনো পরীক্ষা বা প্রশ্ন ডিলিট করার অপশন রাখা হয়নি—কেবল নতুন প্রশ্ন/পরীক্ষা যুক্ত করা যাবে।",
+    pubBtn:"প্রশ্ন / পরীক্ষা যুক্ত করো",
+    savedExams:"যুক্ত হওয়া পরীক্ষাসমূহ (শুধুমাত্র যুক্ত করা যাবে, ডিলিট করা যাবে না)"
+  },
+  en:{
+    hi:"Take exams without login. Check yourself.",
+    start:"Start exam",
+    q:"questions",
+    min:"min",
+    neg:"Negative mark",
+    prev:"Previous",
+    next:"Next",
+    sub:"Submit",
+    corr:"Correct",
+    wr:"Wrong",
+    skip:"Skipped",
+    rev:"Review answers",
+    home:"Back to home",
+    none:"No exams yet.",
+    hist:"Recent results on this device",
+    ex:"Explanation",
+    conf:"Submit your exam?",
+    lead:"Leaderboard",
+    name:"Your name",
+    addQTitle:"Add new exam & questions",
+    noDeleteNote:"Deletion is disabled on this portal so nobody can delete exams or questions—only adding new items is allowed.",
+    pubBtn:"Add exam / questions",
+    savedExams:"Added exams (add-only, delete disabled)"
+  }
+};
+
+const SAMPLE=[{
+  id:"s1",
+  title:"Sample: সাধারণ জ্ঞান",
+  subject:"GK",
+  mins:5,
+  neg:0.25,
+  qs:[
+    {q:"বাংলাদেশের রাজধানী কোনটি?",o:["ঢাকা","চট্টগ্রাম","সিলেট","খুলনা"],a:0,e:"ঢাকা বাংলাদেশের রাজধানী।"},
+    {q:"2 + 3 × 4 = ?",o:["20","14","24","12"],a:1,e:"আগে গুণ: 3×4=12, তারপর 2+12=14।"},
+    {q:"পানির রাসায়নিক সংকেত কী?",o:["CO2","O2","H2O","NaCl"],a:2,e:"দুটি হাইড্রোজেন ও একটি অক্সিজেন।"}
+  ]
+}];
+
+const STORE_KEY="mcq_portal_nologin_v1";
+function loadStore(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(STORE_KEY));
+    if(raw && Array.isArray(raw.exams) && raw.exams.length){
+      return {exams:raw.exams, results:Array.isArray(raw.results)?raw.results:[]};
+    }
+  }catch(_){}
+  return {exams:SAMPLE.slice(), results:[]};
+}
+function saveStore(data){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(data)); }catch(_){}
+}
+
+let lang="bn";
+let cur=null;
+let tick=null;
+const $=s=>document.querySelector(s);
+const t=k=>T[lang][k];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=s=>String(Math.floor(Math.max(s,0)/60)).padStart(2,"0")+":"+String(Math.max(s,0)%60).padStart(2,"0");
+
+function home(){
+  clearInterval(tick);
+  cur=null;
+  const st=loadStore();
+  const ex=st.exams;
+  const top=st.results.slice().sort((a,b)=>b.score-a.score).slice(0,10);
+  $("#app").innerHTML=`
+    <h2>${t("hi")}</h2>
+    <div class="card">
+      <label>${t("name")}</label>
+      <input id="stuName" placeholder="যেমন: রিমন / শিহাব / সুদীপা">
+    </div>
+    ${ex.length ? ex.map(e=>`
+      <div class="card">
+        <b>${esc(e.title)}</b>
+        <div class="mute">${esc(e.subject)} · ${e.qs.length} ${t("q")} · ${e.mins} ${t("min")} · ${t("neg")} ${e.neg}</div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn sm" data-start="${esc(e.id)}">${t("start")}</button>
+        </div>
+      </div>
+    `).join("") : `<div class="card">${t("none")}</div>`}
+    ${st.results.length ? `
+      <div class="card">
+        <b>${t("hist")}</b>
+        ${st.results.slice().reverse().slice(0,8).map(r=>`<div class="row mute"><span class="sp">${esc(r.name)} – ${esc(r.title)}</span><b>${r.score}/${r.total}</b></div>`).join("")}
+      </div>
+    ` : ""}
+    <div class="card">
+      <b>${t("lead")}</b>
+      ${top.length ? top.map((r,i)=>`<div class="row mute"><span class="sp">${i+1}. ${esc(r.name)} – ${esc(r.title)}</span><b>${r.score}/${r.total}</b></div>`).join("") : "–"}
+    </div>
+  `;
+  document.querySelectorAll("[data-start]").forEach(b=>{
+    b.onclick=()=>begin(ex.find(e=>e.id===b.dataset.start));
+  });
+}
+
+function begin(e){
+  if(!e)return;
+  const typedName=($("#stuName")?.value||"").trim()||"Student";
+  cur={
+    e,
+    studentName:typedName,
+    idx:e.qs.map((_,i)=>i).sort(()=>Math.random()-.5),
+    ans:{},
+    i:0,
+    left:(+e.mins||10)*60
+  };
+  clearInterval(tick);
+  tick=setInterval(()=>{
+    cur.left--;
+    const el=$("#tm");
+    if(el)el.textContent=fmt(cur.left);
+    if(cur.left<=0)finish();
+  },1000);
+  qview();
+}
+
+function qview(){
+  const {e,idx,ans,i}=cur;
+  const q=e.qs[idx[i]];
+  $("#app").innerHTML=`
+    <div class="row"><b class="sp">${esc(e.title)} (${esc(cur.studentName)})</b><span class="timer" id="tm">${fmt(cur.left)}</span></div>
+    <div class="card">
+      <div class="mute">${t("q")} ${i+1}/${idx.length}</div>
+      <p style="font-size:18px;margin:6px 0">${esc(q.q)}</p>
+      ${q.o.map((o,k)=>`<button class="opt ${ans[i]===k?"sel":""}" data-o="${k}">${"কখগঘ"[k]}. ${esc(o)}</button>`).join("")}
+    </div>
+    <div class="pal">${idx.map((_,k)=>`<button class="${ans[k]!==undefined?"done":""} ${k===i?"cur":""}" data-g="${k}">${k+1}</button>`).join("")}</div>
+    <div class="row">
+      <button class="btn alt" id="pv" ${i?"":"disabled"}>${t("prev")}</button>
+      <button class="btn alt" id="nx" ${i<idx.length-1?"":"disabled"}>${t("next")}</button>
+      <span class="sp"></span>
+      <button class="btn" id="sb">${t("sub")}</button>
+    </div>
+  `;
+  document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{cur.ans[i]=+b.dataset.o;qview()});
+  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{cur.i=+b.dataset.g;qview()});
+  $("#pv").onclick=()=>{cur.i--;qview()};
+  $("#nx").onclick=()=>{cur.i++;qview()};
+  $("#sb").onclick=()=>{if(confirm(t("conf")))finish()};
+}
+
+function finish(){
+  clearInterval(tick);
+  if(!cur)return;
+  const {e,idx,ans,studentName}=cur;
+  cur=null;
+  let c=0,w=0,s=0;
+  idx.forEach((qi,k)=>{
+    if(ans[k]===undefined)s++;
+    else if(ans[k]===e.qs[qi].a)c++;
+    else w++;
+  });
+  const score=Math.round((c-w*(+e.neg||0))*100)/100;
+  const st=loadStore();
+  st.results.push({name:studentName,examId:e.id,title:e.title,score,total:idx.length,at:Date.now()});
+  saveStore(st);
+
+  $("#app").innerHTML=`
+    <div class="card">
+      <div class="mute">${esc(studentName)} – ${esc(e.title)}</div>
+      <div class="score">${score} / ${idx.length}</div>
+      <div class="row" style="margin-top:8px">
+        <span class="tag">${t("corr")}: ${c}</span>
+        <span class="tag" style="background:var(--badbg);color:var(--bad)">${t("wr")}: ${w}</span>
+        <span class="tag" style="background:var(--bg);color:var(--mute)">${t("skip")}: ${s}</span>
+      </div>
+    </div>
+    <h2>${t("rev")}</h2>
+    ${idx.map((qi,k)=>{
+      const q=e.qs[qi];
+      return `<div class="card">
+        <b>${k+1}. ${esc(q.q)}</b>
+        ${q.o.map((o,j)=>`<div class="opt ${j===q.a?"right":ans[k]===j?"wrong":""}">${esc(o)}</div>`).join("")}
+        ${q.e?`<div class="expl">${t("ex")}: ${esc(q.e)}</div>`:""}
+      </div>`;
+    }).join("")}
+    <button class="btn" id="hm">${t("home")}</button>
+  `;
+  $("#hm").onclick=home;
+}
+
+function adminView(){
+  clearInterval(tick);
+  cur=null;
+  const st=loadStore();
+  $("#app").innerHTML=`
+    <h2>Admin</h2>
+    <div class="note">${t("noDeleteNote")}</div>
+    <div class="card">
+      <b>${t("addQTitle")}</b><br>
+      <label>Title</label><input id="a1" placeholder="যেমন: জীববিজ্ঞান ১ম পত্র – কোষ ও কোষের গঠন">
+      <label>Subject</label><input id="a2" placeholder="যেমন: Biology">
+      <div class="row">
+        <div class="sp"><label>Minutes</label><input id="a3" type="number" value="10" min="1"></div>
+        <div class="sp"><label>Negative mark</label><input id="a4" type="number" step="0.05" value="0.25" min="0"></div>
+      </div>
+      <label>Questions: one per line → question | A | B | C | D | answer(1-4) | explanation (CSV/TXT ফাইলও আপলোড করতে পারো)</label>
+      <input id="a6" type="file" accept=".csv,.txt">
+      <textarea id="a5" rows="7" placeholder="1+1 কত? | 1 | 2 | 3 | 4 | 2 | দুই"></textarea>
+      <button class="btn" id="ad">${t("pubBtn")}</button>
+      <span class="mute" id="msg"></span>
+    </div>
+    <div class="card">
+      <b>${t("savedExams")}</b>
+      ${st.exams.map(e=>`<div class="row"><span class="sp">${esc(e.title)} (${e.qs.length} ${t("q")})</span><span class="tag">${esc(e.subject)}</span></div>`).join("")}
+    </div>
+    <button class="btn alt" id="hm">${t("home")}</button>
+  `;
+  $("#hm").onclick=home;
+  $("#a6").onchange=async ev=>{
+    const f=ev.target.files[0];
+    if(f)$("#a5").value=await f.text();
+  };
+  $("#ad").onclick=()=>{
+    const rawText=$("#a5").value;
+    const sep=rawText.includes("|")?"|":",";
+    const qs=rawText.split(/
+?
+/)
+      .map(l=>l.split(sep).map(x=>x.trim()))
+      .filter(p=>p.length>=6 && p[0] && p[1] && p[2] && p[3] && p[4])
+      .map(p=>({
+        q:p[0],
+        o:p.slice(1,5),
+        a:Math.min(3,Math.max(0,(+p[5]||1)-1)),
+        e:p[6]||""
+      }));
+    if(!$("#a1").value.trim() || !qs.length){
+      $("#msg").textContent="পরীক্ষার নাম এবং অন্তত একটি সঠিক প্রশ্ন লাইন লিখো।";
+      return;
+    }
+    const curData=loadStore();
+    curData.exams.unshift({
+      id:"ex_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),
+      title:$("#a1").value.trim(),
+      subject:$("#a2").value.trim()||"General",
+      mins:Math.max(1,+$("#a3").value||10),
+      neg:Math.max(0,+$("#a4").value||0),
+      qs
+    });
+    saveStore(curData);
+    $("#msg").textContent="সফলভাবে যুক্ত হয়েছে!";
+    adminView();
+  };
+}
+
+$("#ttl").onclick=home;
+$("#btnExam").onclick=home;
+$("#btnAdmin").onclick=adminView;
+$("#lang").onclick=()=>{
+  lang=lang==="bn"?"en":"bn";
+  $("#lang").textContent=lang==="bn"?"EN":"বাং";
+  if(cur)qview();
+  else home();
+};
+
+home();
+</script>
+</body>
+</html>
