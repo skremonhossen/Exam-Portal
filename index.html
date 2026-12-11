@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>পালস প্রস্তুতি — ফ্রি মডেল টেস্ট</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4f6;--card:#fff;--ink:#14264a;--soft:#5b6b87;--line:#c9d7e0;--main:#2743a6;--on:#fff;--ok:#0b7a63;--bad:#b4235a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101a30;--card:#18243f;--ink:#e8eefb;--soft:#a3b1cc;--line:#33446a;--main:#8ea6ff;--on:#101a30;--ok:#4fd1b0;--bad:#ff86ae;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Hind Siliguri',sans-serif}
+.wrap{max-width:720px;margin:auto;padding:16px}
+h1,h2{font-family:'Tiro Bangla',serif;font-weight:400;margin:8px 0}
+h1{font-size:2rem}
+svg{display:block;width:100%;height:28px;stroke:var(--bad);fill:none;stroke-width:2}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--ink);margin-bottom:16px;overflow-x:auto}
+nav button{background:none;color:var(--ink);border:0;border-radius:8px 8px 0 0;white-space:nowrap}
+nav button.on{background:var(--ink);color:var(--bg)}
+button,input,select,textarea{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer;background:var(--main);color:var(--on);font-weight:600;border:0}
+button.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+input,select,textarea{width:100%;margin:4px 0 10px}
+input[type=checkbox]{width:auto;margin-right:6px}
+:focus-visible{outline:3px solid var(--bad)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>label{flex:1;min-width:130px}
+.opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:6px;background:none;color:var(--ink);border:1px solid var(--line);font-weight:400}
+.opt b{flex:none;width:28px;height:28px;border:2px solid var(--main);border-radius:50%;display:grid;place-items:center;line-height:1}
+.opt.sel b{background:var(--main);color:var(--on)}
+.opt.ok{border-color:var(--ok)}.opt.ok b{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.opt.bad{border-color:var(--bad)}.opt.bad b{background:var(--bad);border-color:var(--bad);color:var(--card)}
+.bar{position:sticky;bottom:0;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px 12px 0 0;justify-content:space-between}
+.small{color:var(--soft);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>পালস প্রস্তুতি</h1>
+<svg viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18H150l10-6 8 6h12l9-16 11 25 8-9h20l12-5 10 5h150"/></svg>
+<nav id="nav"></nav>
+<main id="app">লোড হচ্ছে…</main>
+</div>
+<script>
+// Apps Script ডিপ্লয় করে পাওয়া Web app URL এখানে বসান
+const API_URL="";
+
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const L=['ক','খ','গ','ঘ'];
+const S=(id,subject,chapter,q,options,answer,explain)=>({id,subject,chapter,level:'Medical',q,options,answer,explain});
+const samples=[
+S('s1','জীববিজ্ঞান','কোষ','কোষের শক্তিঘর কোনটি?',['রাইবোজোম','মাইটোকন্ড্রিয়া','লাইসোজোম','গলগি বস্তু'],1,'মাইটোকন্ড্রিয়ায় ATP তৈরি হয়।'),
+S('s2','রসায়ন','পরিমাণগত রসায়ন','অ্যাভোগাড্রো সংখ্যা কত?',['6.022×10²³','6.022×10²²','3.011×10²³','1.6×10⁻¹⁹'],0,'১ মোলে 6.022×10²³টি কণা থাকে।'),
+S('s3','পদার্থবিজ্ঞান','ভেক্টর','কোনটি ভেক্টর রাশি?',['ভর','কাজ','বেগ','তাপমাত্রা'],2,'বেগের মান ও দিক দুটোই আছে।')];
+let Q=store.get('pp_q',API_URL?[]:samples), exam=null, timer=null, token='', tab='exam';
+
+async function api(action,data={}){
+  const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,...data})});
+  const j=await r.json(); if(j.error) throw new Error(j.error); return j;
+}
+async function sync(){
+  if(!API_URL) return;
+  try{Q=(await api('list')).questions;store.set('pp_q',Q);
+    const out=store.get('pp_out',[]); for(const r of out) await api('result',{result:r}); store.set('pp_out',[]);
+  }catch{}
+}
+const uniq=a=>[...new Set(a)];
+const tabs={exam:'পরীক্ষা',bank:'প্রশ্ন ব্যাংক',history:'আমার ফলাফল',about:'পরিচিতি',admin:'অ্যাডমিন'};
+function go(t){
+  if(exam&&!confirm('পরীক্ষা বাতিল করবেন?'))return;
+  clearInterval(timer);exam=null;tab=t;
+  $('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k==t?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
+  views[t]();
+}
+const opts=a=>a.map(x=>`<option>${esc(x)}</option>`).join('');
+
+const views={
+exam(){
+  const me=store.get('pp_me',{});
+  app.innerHTML=`<div class="box"><h2>নিজের মডেল টেস্ট বানাও</h2>
+  <label>নাম<input id="nm" value="${esc(me.name)}"></label>
+  <label>কলেজ / ব্যাচ<input id="cl" value="${esc(me.college)}"></label>
+  <label>বিষয়<select id="sub" onchange="chapters()"><option value="">সব বিষয়</option>${opts(uniq(Q.map(q=>q.subject)))}</select></label>
+  <div id="chs" class="row"></div>
+  <div class="row"><label>মান<select id="lv"><option value="">সব</option>${opts(['Medical','Academic','Varsity','Engineering'])}</select></label>
+  <label>প্রশ্ন সংখ্যা<input id="n" type="number" min="1" value="25"></label>
+  <label>সময় (মিনিট)<input id="min" type="number" min="1" value="25"></label></div>
+  <label><input type="checkbox" id="neg" checked>নেগেটিভ মার্কিং (০.২৫)</label><br><br>
+  <button onclick="start()">পরীক্ষা শুরু করো</button></div>`;
+  chapters();
+},
+bank(){
+  app.innerHTML=`<div class="box"><h2>প্রশ্ন যুক্ত করো</h2>
+  <input id="as" placeholder="বিষয়"><input id="ac" placeholder="অধ্যায়">
+  <select id="al">${opts(['Medical','Academic','Varsity','Engineering'])}</select>
+  <textarea id="aq" placeholder="প্রশ্ন"></textarea>
+  ${L.map((l,i)=>`<input id="o${i}" placeholder="অপশন ${l}">`).join('')}
+  <label>সঠিক উত্তর<select id="aa">${L.map((l,i)=>`<option value="${i}">${l}</option>`).join('')}</select></label>
+  <textarea id="ae" placeholder="ব্যাখ্যা (ঐচ্ছিক)"></textarea>
+  <button onclick="addOne()">প্রশ্ন যুক্ত করো</button></div>
+  <div class="box row"><button class="alt" onclick="exportQ()">JSON এক্সপোর্ট</button><label>JSON ইমপোর্ট<input type="file" accept=".json" onchange="importQ(this.files[0])"></label></div>
+  <input placeholder="প্রশ্ন খোঁজো" oninput="list(this.value)"><div id="list"></div>`;
+  list('');
+},
+history(){
+  const h=store.get('pp_h',[]);
+  app.innerHTML=h.length?h.map(rCard).join(''):'<div class="box">এখনো কোনো পরীক্ষা দাওনি। “পরীক্ষা” ট্যাব থেকে শুরু করো।</div>';
+},
+about(){
+  app.innerHTML=`<div class="box"><h2>Sheikh Remon</h2><p>MBBS Student (session: 2021-22), CMC<br>শিক্ষক</p><p>HSC একাডেমিক ও মেডিকেল ভর্তি প্রস্তুতির শিক্ষার্থীদের জন্য ফ্রি মডেল টেস্ট।</p></div>`;
+},
+admin(){
+  if(token) return panel();
+  app.innerHTML=`<div class="box"><h2>অ্যাডমিন লগইন</h2>
+  <input id="ph" inputmode="numeric" placeholder="ফোন নম্বর" autocomplete="off">
+  <input id="pw" type="password" placeholder="পাসওয়ার্ড">
+  <button onclick="login()">লগইন</button></div>`;
+}};
+
+function chapters(){
+  const s=$('#sub').value;
+  $('#chs').innerHTML=s?uniq(Q.filter(q=>q.subject==s).map(q=>q.chapter)).map(c=>`<span><input type="checkbox" value="${esc(c)}">${esc(c)}</span>`).join(''):'';
+}
+function start(){
+  const name=$('#nm').value.trim(), college=$('#cl').value.trim();
+  if(!name) return alert('আগে তোমার নাম লেখো');
+  const s=$('#sub').value, lv=$('#lv').value, ch=[...document.querySelectorAll('#chs :checked')].map(x=>x.value);
+  const pool=Q.filter(q=>(!s||q.subject==s)&&(!lv||q.level==lv)&&(!ch.length||ch.includes(q.chapter)));
+  if(!pool.length) return alert('এই বাছাইয়ে কোনো প্রশ্ন নেই');
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  store.set('pp_me',{name,college});
+  const qs=pool.slice(0,Math.max(1,+$('#n').value||25)), t=Date.now();
+  exam={name,college,subject:s||'সব বিষয়',qs,pick:[],neg:$('#neg').checked,t,end:t+(+$('#min').value||25)*60000};
+  app.innerHTML=qs.map((q,i)=>card(q,i)).join('')+`<div class="bar row"><b id="clock"></b><span id="count">0 / ${qs.length}</span><button onclick="confirm('জমা দিবে?')&&submit()">জমা দাও</button></div>`;
+  scrollTo(0,0);
+  const tick=()=>{const left=Math.max(0,Math.round((exam.end-Date.now())/1000));$('#clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)submit()};
+  timer=setInterval(tick,500);tick();
+}
+function card(q,i,done,p){
+  return `<div class="box"><div>${i+1}. ${esc(q.q)}</div>${q.options.map((o,k)=>`<button class="opt ${done?(k==q.answer?'ok':k==p?'bad':''):''}" ${done?'':`onclick="pick(${i},${k},this)"`}><b>${L[k]}</b>${esc(o)}</button>`).join('')}${done&&q.explain?`<details><summary>ব্যাখ্যা</summary>${esc(q.explain)}</details>`:''}</div>`;
+}
+function pick(i,k,el){
+  const off=exam.pick[i]===k; exam.pick[i]=off?undefined:k;
+  el.parentNode.querySelectorAll('.opt').forEach(b=>b.classList.remove('sel'));
+  if(!off) el.classList.add('sel');
+  $('#count').textContent=exam.pick.filter(x=>x!==undefined).length+' / '+exam.qs.length;
+}
+async function submit(){
+  clearInterval(timer);const e=exam;exam=null;
+  let right=0,wrong=0;
+  e.qs.forEach((q,i)=>{if(e.pick[i]!==undefined)e.pick[i]==q.answer?right++:wrong++});
+  const r={name:e.name,college:e.college,subject:e.subject,total:e.qs.length,right,wrong,skip:e.qs.length-right-wrong,score:right-(e.neg?wrong*.25:0),sec:Math.round((Math.min(Date.now(),e.end)-e.t)/1000),date:new Date().toISOString()};
+  store.set('pp_h',[r,...store.get('pp_h',[])]);
+  app.innerHTML=rCard(r)+e.qs.map((q,i)=>card(q,i,true,e.pick[i])).join('');
+  scrollTo(0,0);
+  if(API_URL) try{await api('result',{result:r})}catch{store.set('pp_out',[...store.get('pp_out',[]),r])}
+}
+const rCard=r=>`<div class="box"><b>${esc(r.name)}</b> <span class="small">${esc(r.college)}</span><h2>${esc(r.score)} / ${esc(r.total)}</h2>সঠিক ${esc(r.right)}, ভুল ${esc(r.wrong)}, বাদ ${esc(r.skip)}<div class="small">${esc(r.subject)}, সময় ${Math.floor(r.sec/60)} মি ${r.sec%60} সে, ${esc(new Date(r.date).toLocaleString('bn-BD'))}</div></div>`;
+
+function list(f){
+  $('#list').innerHTML=Q.filter(q=>(q.q+q.subject+q.chapter).includes(f)).slice(0,100).map(q=>`<div class="box">${esc(q.q)}<div class="small">${esc(q.subject)}, ${esc(q.chapter)}. উত্তর: ${esc(q.options[q.answer])}</div><button class="alt" data-id="${esc(q.id)}" onclick="del(this.dataset.id)">ডিলিট</button></div>`).join('')||'<div class="box">কোনো প্রশ্ন নেই। উপরের ফর্ম থেকে যুক্ত করো।</div>';
+}
+function clean(x){
+  if(!x||!x.q||!x.subject||!Array.isArray(x.options)||x.options.length!=4||![0,1,2,3].includes(+x.answer))return null;
+  return {id:String(x.id||Date.now().toString(36)+Math.random().toString(36).slice(2,8)),subject:String(x.subject),chapter:String(x.chapter||'সাধারণ'),level:String(x.level||'Academic'),q:String(x.q),options:x.options.map(String),answer:+x.answer,explain:String(x.explain||'')};
+}
+async function save(items){
+  try{
+    if(API_URL){await api('add',{items});await sync()}
+    else{const ids=new Set(Q.map(q=>q.id));Q=Q.concat(items.filter(q=>!ids.has(q.id)));store.set('pp_q',Q)}
+    alert('সেভ হয়েছে');views.bank();
+  }catch{alert('সেভ হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।')}
+}
+function addOne(){
+  const v=i=>$('#'+i).value.trim(), options=[0,1,2,3].map(i=>v('o'+i));
+  const q=clean({subject:v('as'),chapter:v('ac'),level:v('al'),q:v('aq'),options,answer:v('aa'),explain:v('ae')});
+  if(!q||options.includes(''))return alert('বিষয়, প্রশ্ন ও ৪টি অপশন পূরণ করো');
+  save([q]);
+}
+async function del(id){
+  if(!confirm('প্রশ্নটি ডিলিট করবে?'))return;
+  try{if(API_URL)await api('del',{id});Q=Q.filter(q=>q.id!=id);store.set('pp_q',Q);views.bank()}catch{alert('ডিলিট হয়নি, আবার চেষ্টা করো')}
+}
+function exportQ(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Q,null,2)],{type:'application/json'}));a.download='questions.json';a.click();
+}
+async function importQ(f){
+  try{const items=JSON.parse(await f.text()).map(clean).filter(Boolean);if(!items.length)throw 0;save(items)}
+  catch{alert('JSON ফাইলের ফরম্যাট ঠিক নেই')}
+}
+async function login(){
+  if(!API_URL)return alert('অ্যাডমিন চালু করতে আগে Apps Script যুক্ত করুন');
+  try{token=(await api('login',{phone:$('#ph').value.trim(),pass:$('#pw').value})).token;panel()}catch(e){alert(e.message)}
+}
+let data;
+async function panel(){
+  app.innerHTML='লোড হচ্ছে…';
+  try{data=await api('admin',{token})}catch(e){token='';alert(e.message);return views.admin()}
+  if(tab!='admin')return;
+  app.innerHTML=`<h2>মোট পরীক্ষা: ${data.results.length}</h2><input placeholder="শিক্ষার্থীর নাম দিয়ে হিস্ট্রি খোঁজো" oninput="results(this.value)"><div id="res"></div>
+  <h2>ডিলিট হওয়া প্রশ্ন</h2>${data.deleted.map(q=>`<div class="box">${esc(q.q)}<br><button class="alt" data-id="${esc(q.id)}" onclick="restore(this.dataset.id)">ফিরিয়ে আনুন</button></div>`).join('')||'<p>নেই</p>'}
+  <button onclick="token='';views.admin()">লগআউট</button>`;
+  results('');
+}
+function results(f){$('#res').innerHTML=data.results.filter(r=>(r.name+r.college).toLowerCase().includes(f.toLowerCase())).reverse().map(rCard).join('')}
+async function restore(id){try{await api('restore',{token,id});await sync();panel()}catch(e){alert(e.message)}}
+
+sync().then(()=>go('exam'));
+</script>
+</body>
+</html>
